@@ -44,6 +44,10 @@ On Colab, open `notebooks/colab_runner.ipynb`, set `RUN`, and run all cells. On 
 
 Weights (`best.pt`) aren't committed; retrain with `src/train.py`. The dataset downloads automatically on first run.
 
+## AI disclosure
+
+We used generative AI to help write the codes and github repository.
+
 ## Not done
 
 - Baseline `results.csv` and confusion matrix are still on Google Drive.

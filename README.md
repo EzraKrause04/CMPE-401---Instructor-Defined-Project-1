@@ -47,8 +47,3 @@ Weights (`best.pt`) aren't committed; retrain with `src/train.py`. The dataset d
 ## AI disclosure
 
 We used generative AI to help write the codes and github repository.
-
-## Not done
-
-- Baseline `results.csv` and confusion matrix are still on Google Drive.
-- 960 px experiment (`p4_imgsz960`) and the VisDrone test-challenge submission were not run.

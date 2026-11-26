@@ -46,7 +46,7 @@ In the training set, `car` accounts for 42.2% of boxes (144,866) and `awning-tri
 
 The `common` block of `configs/experiments.yaml` sets 80 epochs, 640 px input, batch 16, SGD, lr0 = 0.01, seed 0, `deterministic=True`, patience 30 (never triggered: every run completed 80 epochs) and `max_det=1000`. Val and test-dev images contain up to 317 and 461 objects. We pin `max_det=1000` so every run and split uses the same cap. Otherwise Ultralytics 8.4.162 would raise its default of 300 to the largest object count it observes (902 during training, where it also checks the train split, and each split's own maximum in standalone validation).
 
-The rest are Ultralytics 8.4.162 defaults, confirmed in the committed `args.yaml` of every run except `baseline`, whose `args.yaml` is still on Ezra's Drive (§2). The LR decays linearly towards lr0 × lrf with lrf = 0.01, after 3 warm-up epochs. Momentum is 0.937 and weight decay 0.0005. Batch 16 is accumulated to a nominal batch of 64 (`nbs`). Augmentation uses mosaic 1.0, which is switched off for the last 10 epochs (`close_mosaic: 10`, i.e. epochs 71–80), plus scale 0.5, translate 0.1, fliplr 0.5 and HSV jitter. AMP is on for the CUDA runs.
+The rest are Ultralytics 8.4.162 defaults, confirmed in the committed `args.yaml` of every run. The LR decays linearly towards lr0 × lrf with lrf = 0.01, after 3 warm-up epochs. Momentum is 0.937 and weight decay 0.0005. Batch 16 is accumulated to a nominal batch of 64 (`nbs`). Augmentation uses mosaic 1.0, which is switched off for the last 10 epochs (`close_mosaic: 10`, i.e. epochs 71–80), plus scale 0.5, translate 0.1, fliplr 0.5 and HSV jitter. AMP is on for the CUDA runs.
 
 The optimizer is pinned to SGD because `optimizer=auto` ignores lr0, and Part III varies lr0.
 
@@ -110,7 +110,7 @@ The drop from val to test (0.1808 → 0.1463) is broad. The four small classes a
 
 *Baseline training and validation losses (box, cls, l1, total) and validation mAP. YOLO26 has no DFL term (`reg_max: 1`). Its third loss component is an L1 box term. For YOLO26n, Ultralytics logs the losses of the one-to-one branch only (`E2ELoss` returns `loss_one2one`). The optimized objective also includes the one-to-many branch, whose weight decays from 0.8 to 0.1 over training, and mAP is measured with the one-to-many head (§1.5).*
 
-**Missing baseline files.** The baseline's metrics JSONs, `loss_summary.json` and loss-curve figure were recovered verbatim from the notebook outputs at commit `fe0b017` ([`results/baseline/NOTES.md`](../results/baseline/NOTES.md)). Its `results.csv`, `args.yaml`, confusion matrices and PR/F1 curves are still on Ezra's Google Drive and are not in the repo. So per-epoch statements about the baseline in this report rely only on `loss_summary.json` and the figure above.
+**Baseline file provenance.** The baseline's metrics JSONs, `loss_summary.json` and loss-curve figure were recovered verbatim from the notebook outputs at commit `fe0b017`. Its `results.csv`, `args.yaml`, confusion matrices and PR/F1 curves were later copied unchanged from the run directory on Google Drive. Recomputing `loss_summary.json` from that `results.csv` reproduces the committed file exactly ([`results/baseline/NOTES.md`](../results/baseline/NOTES.md)).
 
 ## 3. Part II: Loss curves and fitting analysis
 
@@ -118,7 +118,7 @@ The baseline curves are shown above. The table below adds per-epoch facts from t
 
 | Run | Val-loss min (epoch) | Val loss, epoch 80 | Val loss, epoch 80 vs min | Best val mAP50-95 epoch | Train-loss change, epoch 70→71 | Val−train gap, epoch 70 | Val−train gap, epoch 80 |
 |---|---|---|---|---|---|---|---|
-| `baseline` | 3.4404 (70) | 3.4440 | 0.11% | 69 | n/a (no CSV) | n/a | +0.1456 |
+| `baseline` | 3.4404 (70) | 3.4440 | 0.11% | 69 | −0.0976 | −0.0498 | +0.1456 |
 | `p3_lr005` | 3.5092 (68) | 3.5118 | 0.07% | 70 | −0.0792 | −0.0592 | +0.1118 |
 | `p3_lr02` | 3.4268 (79) | 3.4285 | 0.05% | 68 | −0.1083 | −0.0441 | +0.1724 |
 | `p4_cos_lr` | 3.4277 (70) | 3.4283 | 0.02% | 67 | −0.0882 | +0.0265 | +0.1910 |
@@ -131,11 +131,11 @@ The baseline curves are shown above. The table below adds per-epoch facts from t
 
 *`p3_lr02` training vs validation losses (box, cls, l1, total) and validation mAP. The drop in training loss at epoch 71 is where mosaic is switched off.*
 
-**Convergence.** Every run converges smoothly, with no spikes or divergence. Most of the loss drop happens in the first 10 epochs (validation loss goes from 4.5–5.3 at epoch 1 to 3.8–3.9 at epoch 10). After that, both metrics keep improving, more and more slowly: at epoch 10 validation loss is still 12–14% above its eventual minimum, and validation mAP50-95 rises another 35–48% (e.g. `p3_lr02`: 0.1225 at epoch 10 → 0.1817 at epoch 68). In the runs that have a CSV, validation loss stays within 1% of its minimum from epoch 54–58 onward, and validation mAP50-95 first comes within 0.002 of its best at epoch 58–64. After that the curves are flat. The baseline's validation loss bottoms out at epoch 70 (3.4404) and its best mAP is at epoch 69. The YOLO26n runs peak at epochs 63–70, which is at or before the mosaic switch.
+**Convergence.** Every run converges smoothly, with no spikes or divergence. Most of the loss drop happens in the first 10 epochs (validation loss goes from 4.5–5.3 at epoch 1 to 3.8–3.9 at epoch 10). After that, both metrics keep improving, more and more slowly: at epoch 10 validation loss is still 12–14% above its eventual minimum, and validation mAP50-95 rises another 35–48% (e.g. `p3_lr02`: 0.1225 at epoch 10 → 0.1817 at epoch 68). In every run, validation loss stays within 1% of its minimum from epoch 54–58 onward, and validation mAP50-95 first comes within 0.002 of its best at epoch 58–67. After that the curves are flat. The baseline's validation loss bottoms out at epoch 70 (3.4404) and its best mAP is at epoch 69. The YOLO26n runs peak at epochs 63–70, which is at or before the mosaic switch.
 
-**close_mosaic at epoch 71.** When mosaic turns off for the last 10 epochs, training loss drops by 0.056–0.108 in a single epoch. Validation loss rises slightly (by 0.011–0.026) and validation mAP50-95 falls by 0.001–0.004, then partly recovers. In the YOLO26n runs it never gets back above its pre-switch peak. Training losses are computed on augmented images: mosaic tiles, ±50% scale and flips. They are also a running mean over the epoch from the live (non-EMA) weights in train mode, while validation loss is computed at the end of the epoch with the EMA weights in eval mode. Training loss is therefore not a clean measure of fit to the training set. Before epoch 71 the validation loss is mostly *below* the training loss: in all of epochs 1–70 for `p3_lr005`, `p3_lr02` and `p3_lr005_mps`, and in 64 and 59 of those 70 epochs for `p4_cos_lr` and `p5_yolov8n`. For example, `p3_lr02` has a gap of −0.044 at epoch 70. After mosaic turns off the gap becomes clearly positive in every run (0.11–0.19 at epoch 80), but we did not separate the effect of the augmentation change from a generalization gap.
+**close_mosaic at epoch 71.** When mosaic turns off for the last 10 epochs, training loss drops by 0.056–0.108 in a single epoch. Validation loss rises slightly (by 0.011–0.026) and validation mAP50-95 falls by 0.001–0.004, then partly recovers. In the YOLO26n runs it never gets back above its pre-switch peak. Training losses are computed on augmented images: mosaic tiles, ±50% scale and flips. They are also a running mean over the epoch from the live (non-EMA) weights in train mode, while validation loss is computed at the end of the epoch with the EMA weights in eval mode. Training loss is therefore not a clean measure of fit to the training set. Before epoch 71 the validation loss is mostly *below* the training loss: in all of epochs 1–70 for `baseline`, `p3_lr005`, `p3_lr02` and `p3_lr005_mps`, and in 64 and 59 of those 70 epochs for `p4_cos_lr` and `p5_yolov8n`. For example, `p3_lr02` has a gap of −0.044 at epoch 70. After mosaic turns off the gap becomes clearly positive in every run (0.11–0.19 at epoch 80), but we did not separate the effect of the augmentation change from a generalization gap.
 
-**Overfitting: not observed.** The classic signature would be validation loss rising while training loss keeps falling. Here validation loss ends at most 0.23% above its minimum (0.11% for the baseline). The largest rise after the minimum is +0.76% (`p4_cos_lr`, epoch 71, the mosaic switch), and it recovers to within 0.02–0.23% of the minimum by epoch 80. For the baseline only the epoch-80 figure is known, because its `results.csv` is not in the repo. Validation mAP does not decline before the mosaic switch. The val−train gap stays small, at 0.11–0.19 on total losses of about 3.2–3.5.
+**Overfitting: not observed.** The classic signature would be validation loss rising while training loss keeps falling. Here validation loss ends at most 0.23% above its minimum (0.11% for the baseline). The largest rise after the minimum is +0.76% (`p4_cos_lr`, epoch 71, the mosaic switch), and it recovers to within 0.02–0.23% of the minimum by epoch 80. Validation mAP does not decline before the mosaic switch. The val−train gap stays small, at 0.11–0.19 on total losses of about 3.2–3.5.
 
 **Underfitting: yes, in the high-bias sense.** Both losses plateau at similar, high values. Even with mosaic off, training loss (still measured on augmented batches) ends only slightly below validation loss. mAP50-95 levels off at about 0.18 on val. Part III is consistent with this: a larger learning rate lowered *both* training and validation loss and raised mAP (§4). That is how a model that is not yet fitting well behaves, not one that is memorizing.
 
@@ -195,18 +195,19 @@ On test, lr0 = 0.02 improves all 10 classes. The largest gains are on truck, tri
 
 ### 4.4 Training dynamics
 
-![LR sweep overlay](../results/compare_p3_lr005_vs_p3_lr02_vs_p4_cos_lr.png)
+![LR sweep overlay](../results/compare_baseline_vs_p3_lr005_vs_p3_lr02_vs_p4_cos_lr.png)
 
-*Validation loss and mAP50-95 per epoch for `p3_lr005`, `p3_lr02` and `p4_cos_lr` (Part IV). The baseline is missing because its `results.csv` is not in the repo.*
+*Validation loss and mAP50-95 per epoch for `baseline` (lr0 = 0.01), `p3_lr005`, `p3_lr02` and `p4_cos_lr` (Part IV).*
 
 The table shows training-time validation mAP50-95, with the LR at the end of each epoch in brackets (from `results.csv`):
 
 | Epoch | 10 | 20 | 40 | 60 | 70 | 80 |
 |---|---|---|---|---|---|---|
 | `p3_lr005` | 0.1265 (0.0044) | 0.1450 (0.0038) | 0.1636 (0.0026) | 0.1700 (0.0013) | 0.1722 (0.0007) | 0.1697 (0.0001) |
+| `baseline` | 0.1318 (0.0089) | 0.1482 (0.0076) | 0.1675 (0.0052) | 0.1769 (0.0027) | 0.1800 (0.0015) | 0.1768 (0.0002) |
 | `p3_lr02` | 0.1225 (0.0178) | 0.1444 (0.0153) | 0.1667 (0.0103) | 0.1782 (0.0054) | 0.1813 (0.0029) | 0.1788 (0.0004) |
 
-Up to epoch 20 neither run is consistently ahead: the gap swings between −0.011 and +0.009 in epochs 1–10 and stays within 0.0035 in epochs 11–20. From epoch 25 lr0 = 0.02 leads at every epoch, and the gap widens in the second half, when lr0 = 0.005 has decayed to very small steps: 0.0013 at epoch 60, against 0.0054 for lr0 = 0.02. The lower LR has higher validation loss at 78 of 80 epochs and ends with higher validation loss (3.5118 vs 3.4285) and higher training loss (3.4001 vs 3.2561). It has not avoided overfitting. It has simply fit less. The baseline sits between the two on every summary value: validation loss 3.4440, training loss 3.2984 and gap 0.1456. Higher lr0 gives lower training *and* validation loss, a slightly larger gap and higher mAP. This is consistent with the underfitting diagnosis in Part II.
+Up to epoch 20 neither run is consistently ahead: the gap swings between −0.011 and +0.009 in epochs 1–10 and stays within 0.0035 in epochs 11–20. From epoch 25 lr0 = 0.02 leads at every epoch, and the gap widens in the second half, when lr0 = 0.005 has decayed to very small steps: 0.0013 at epoch 60, against 0.0054 for lr0 = 0.02. The lower LR has higher validation loss at 78 of 80 epochs and ends with higher validation loss (3.5118 vs 3.4285) and higher training loss (3.4001 vs 3.2561). It has not avoided overfitting. It has simply fit less. The baseline sits between the two on every summary value: validation loss 3.4440, training loss 3.2984 and gap 0.1456. Per epoch, it is slightly ahead of lr0 = 0.02 up to epoch 40 and behind it from epoch 60 on, when its LR has decayed to half that of lr0 = 0.02. Higher lr0 gives lower training *and* validation loss, a slightly larger gap and higher mAP. This is consistent with the underfitting diagnosis in Part II.
 
 ### 4.5 Run-to-run noise
 
@@ -329,7 +330,7 @@ Inference speed was re-measured for both architectures on one machine with `src/
 | Inference, M3 Pro CPU, batch 1: total (pre / inference / post) | **25.23 ms** (0.65 / 24.22 / 0.36) | 25.89 ms (0.68 / 24.83 / 0.37) |
 | Best epoch (of 80) | 69 | 80 |
 | Head | Trained with one-to-many + one-to-one heads (`reg_max 1`, no DFL); evaluated and timed with the one-to-many head + NMS at IoU 0.7, the Ultralytics 8.4.162 default (`nms=None`) | DFL head (`reg_max 16`); NMS at IoU 0.7 |
-| Confusion matrix | Baseline's not in repo; proxy: [`p3_lr02`](../results/p3_lr02/confusion_matrix_normalized.png) (same architecture, lr0 = 0.02; §6.3) | [`confusion_matrix_normalized.png`](../results/p5_yolov8n/confusion_matrix_normalized.png) |
+| Confusion matrix | [`confusion_matrix_normalized.png`](../results/baseline/confusion_matrix_normalized.png) (§6.3) | [`confusion_matrix_normalized.png`](../results/p5_yolov8n/confusion_matrix_normalized.png) |
 
 Notes on the table:
 
@@ -359,30 +360,28 @@ Notes on the table:
 
 *YOLOv8n (`p5_yolov8n`), val split, conf 0.25. Columns are true classes and each column sums to 1.*
 
-The baseline's confusion matrix is not in the repo. The closest YOLO26n matrix we have is from `p3_lr02`, which uses the same architecture with lr0 = 0.02: [`results/p3_lr02/confusion_matrix_normalized.png`](../results/p3_lr02/confusion_matrix_normalized.png).
+![YOLO26n (baseline) normalized confusion matrix](../results/baseline/confusion_matrix_normalized.png)
 
-![YOLO26n (p3_lr02) normalized confusion matrix](../results/p3_lr02/confusion_matrix_normalized.png)
-
-*YOLO26n (`p3_lr02`, proxy for the baseline), val split, conf 0.25. Same layout as above.*
+*YOLO26n (`baseline`), val split, conf 0.25. Same layout as above.*
 
 The two matrices are nearly identical:
 
-| True class → predicted | YOLOv8n | YOLO26n (`p3_lr02`) |
+| True class → predicted | YOLOv8n | YOLO26n (`baseline`) |
 |---|---|---|
 | pedestrian → background (missed) | 0.65 | 0.64 |
-| people → background | 0.70 | 0.72 |
-| bicycle → background | 0.81 | 0.81 |
-| motor → background | 0.63 | 0.62 |
-| tricycle → background | 0.64 | 0.64 |
-| awning-tricycle → background | 0.61 | 0.61 |
-| truck → background | 0.47 | 0.49 |
-| bus → background | 0.43 | 0.46 |
-| car → background | 0.25 | 0.25 |
-| van → background | 0.31 | 0.31 |
+| people → background | 0.70 | 0.71 |
+| bicycle → background | 0.81 | 0.80 |
+| motor → background | 0.63 | 0.63 |
+| tricycle → background | 0.64 | 0.66 |
+| awning-tricycle → background | 0.61 | 0.62 |
+| truck → background | 0.47 | 0.47 |
+| bus → background | 0.43 | 0.45 |
+| car → background | 0.25 | 0.26 |
+| van → background | 0.31 | 0.32 |
 | van → car | 0.41 | 0.39 |
 | truck → car | 0.21 | 0.17 |
 
-Both models fail in the same way. The dominant error is missed objects: for every class except car and van, 43–81% of true objects are missed. Miss rates are highest for the small classes (bicycle 0.81, people 0.70–0.72) and nearly as high for the rare mid-size tricycle and awning-tricycle (0.61–0.64). This points to class rarity as well as object size. The main confusion between classes is van → car. None of this points to a flaw of one architecture.
+Both models fail in the same way. The dominant error is missed objects: for every class except car and van, 43–81% of true objects are missed. Miss rates are highest for the small classes (bicycle 0.80–0.81, people 0.70–0.71) and nearly as high for the rare mid-size tricycle and awning-tricycle (0.61–0.66). This points to class rarity as well as object size. The main confusion between classes is van → car. None of this points to a flaw of one architecture.
 
 ### 6.4 Discussion
 
@@ -391,7 +390,7 @@ Both models fail in the same way. The dominant error is missed objects: for ever
 - **Efficiency.** YOLO26n has 21% fewer fused parameters, 34% fewer fused GFLOPs and a 13% smaller weight file.
 - **Speed.** Fewer FLOPs do not translate into lower latency at batch 1 on the hardware we could test. On MPS, YOLO26n is 31% slower end to end (9.90 vs 7.55 ms). On CPU it is 2.5% faster (25.23 vs 25.89 ms), which is effectively a tie. One plausible reason is layer count: the fused models that were timed have 120 layers (YOLO26n) against 72 (YOLOv8n), per Ultralytics' fused model summaries (260 vs 129 unfused; printed by Ultralytics during training and evaluation, logs not committed). This is a hypothesis; we did not profile it. Both models were timed with NMS (§6.1), and on CPU postprocessing takes 0.36 vs 0.37 ms. We did not time YOLO26n's NMS-free mode (`nms=False`), and we did not benchmark on a CUDA GPU, TensorRT or other export formats.
 - **Training.** On the same M3 Pro, a YOLO26n epoch took about 40% longer than a YOLOv8n epoch (316 vs 226 s median). YOLO26n trains two detection branches, one-to-many and one-to-one (`ultralytics/nn/modules/head.py`), which may contribute, but we did not profile it.
-- **Convergence differs slightly.** YOLOv8n's best epoch is 80. After the mosaic switch its mAP50-95 climbed back past its pre-switch peak (0.1833 at epoch 64 → 0.1839 at epoch 80, +0.0006), while no YOLO26n run with a committed `results.csv` regained its pre-switch peak (their best epochs are 67–70). A longer schedule might favour YOLOv8n slightly. This was not tested.
+- **Convergence differs slightly.** YOLOv8n's best epoch is 80. After the mosaic switch its mAP50-95 climbed back past its pre-switch peak (0.1833 at epoch 64 → 0.1839 at epoch 80, +0.0006), while no YOLO26n run regained its pre-switch peak (their best epochs are 67–70). A longer schedule might favour YOLOv8n slightly. This was not tested.
 
 ## 7. Conclusions
 
@@ -408,7 +407,6 @@ Both models fail in the same way. The dominant error is missed objects: for ever
 ### 7.2 Limitations and next steps
 
 - **One seed per configuration.** Our noise estimate comes from a single cross-device replicate that shares the seed. Seed-to-seed variation (different data order and augmentation draws) may be larger. Several seeds per configuration would give proper error bars. This matters most for the Part IV and Part V comparisons, whose differences are within noise.
-- **Baseline raw files are incomplete in the repo.** The baseline's `results.csv`, `args.yaml`, confusion matrices and PR/F1 curves are on Ezra's Drive. Per-epoch statements about the baseline therefore rely on `loss_summary.json` and the loss-curve figure.
 - **Runs were trained on different machines.** Part III runs share hardware (T4). `p4_cos_lr` ran on an A100 and `p5_yolov8n` on an M3 Pro (with `cache=ram`). One replicate suggests the device effect is of order 0.0015 mAP50-95, but one replicate cannot bound it, and it is not zero.
 - **The LR sweep did not bracket the optimum.** A value above 0.02 is untested.
 - **Next improvement cycle:** 960 px input (§5.7). Further candidates that follow from the Part II diagnosis are a larger model (YOLO26s) and a stride-4 head (`yolo26-p2.yaml` ships with Ultralytics).
@@ -418,7 +416,7 @@ Both models fail in the same way. The dominant error is missed objects: for ever
 
 ## 8. Reproducibility
 
-All code, recipes and result files are in the repo; trained weights and the baseline's `results.csv` are not (see the [README](../README.md)).
+All code, recipes and result files are in the repo; trained weights are not (see the [README](../README.md)).
 
 - **Recipes:** [`configs/experiments.yaml`](../configs/experiments.yaml). Each run resolves as `common` → `base` chain → the run's own keys. `src/compare.py` prints the resolved differences next to every result.
 - **Software:** `requirements.txt` pins `ultralytics==8.4.162`, the version used for every run. The CUDA runs used torch 2.11.0+cu128.
